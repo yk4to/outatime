@@ -172,6 +172,12 @@ struct StartupResult {
 DWORD WINAPI HookThread(LPVOID param) {
     auto* startup = static_cast<StartupResult*>(param);
 
+    // Windows silently removes a low-level hook that keeps missing LowLevelHooksTimeout,
+    // e.g. while a game keeps every core busy. The hooks run only in short bursts, so a
+    // time-critical thread costs little and gets them answered first. Best effort: at
+    // normal priority the hook still works, just with less margin.
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
+
     // Create the message queue before signaling that thread messages can be posted.
     MSG msg;
     PeekMessageW(&msg, nullptr, WM_USER, WM_USER, PM_NOREMOVE);
